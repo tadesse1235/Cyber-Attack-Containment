@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic IT Network Containment | Heterogeneous GNN</title>
+    <!-- Premium Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- Vis.js for Graph Topology (local copy) -->
+    <script src="vis-network.min.js"></script>
+    
+    <!-- Chart.js for Metrics (local copy) -->
+    <script src="chart.min.js"></script>
+    
+    <!-- Custom Style (cache-busted) -->
+    <link rel="stylesheet" href="style.css?v=4">
+</head>
+<body>
+    <div class="cyber-overlay"></div>
+    
+    <!-- App Container -->
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-logo">
+                <div class="pulse-ring"></div>
+                <h1>CYBERCONTAIN<span class="highlight">.GNN</span></h1>
+            </div>
+            <div class="header-meta">
+                <span class="status-indicator online"></span>
+                <span class="status-text">GNN AGENT ACTIVE</span>
+                <span class="divider">|</span>
+                <span class="sim-step-text">STEP: <span id="current-step">0</span></span>
+            </div>
+        </header>
+
+        <!-- Main Layout Grid -->
+        <main class="dashboard-grid">
+            <!-- Left Side Control Panel -->
+            <section class="panel left-panel">
+                <div class="panel-header">
+                    <h2>SIMULATION CONTROL</h2>
+                </div>
+                <div class="panel-content card">
+                    <div class="control-row">
+                        <button id="btn-step" class="btn primary-btn" title="Advance simulation by 1 step">
+                            <span class="btn-icon">▶</span> STEP
+                        </button>
+                        <button id="btn-play" class="btn" title="Toggle real-time automatic simulator stepping">
+                            <span class="btn-icon">🔄</span> AUTO-RUN
+                        </button>
+                        <button id="btn-reset" class="btn danger-btn" title="Reset simulator to clean state">
+                            RESET
+                        </button>
+                    </div>
+                    
+                    <div class="control-actions-group">
+                        <h3>THREAT INJECTION</h3>
+                        <button id="btn-attack" class="btn warn-btn select-attack-btn">
+                            💥 INJECT PHISHING ATTACK
+                        </button>
+                    </div>
+                    
+                    <div class="control-actions-group">
+                        <h3>CONTAINMENT POLICY</h3>
+                        <div class="toggle-container">
+                            <label class="switch-label" for="toggle-rl-mode">Strategy: <span id="policy-mode-label" style="color:var(--primary)">GNN</span></label>
+                            <label class="switch">
+                                <input type="checkbox" id="toggle-rl-mode">
+                                <span class="slider round"></span>
+                            </label>
+                        </div>
+                        <div class="toggle-container" style="margin-top: 8px;">
+                            <label class="switch-label" for="toggle-auto-gnn">Auto-Contain Active</label>
+                            <label class="switch">
+                                <input type="checkbox" id="toggle-auto-gnn">
+                                <span class="slider round"></span>
+                            </label>
+                        </div>
+                        <div class="rl-reward-display hidden" id="rl-reward-container" style="margin-top: 8px; font-size: 0.8rem;">
+                            <span style="color: var(--text-muted);">RL Agent Reward:</span>
+                            <span id="rl-reward-val" style="color: #00ffcc; font-family: monospace; font-weight: bold; float: right;">0.0</span>
+                        </div>
+                        <button id="btn-contain" class="btn neon-btn" title="Run manual inference and apply isolation recommendations" style="margin-top: 10px;">
+                            🧠 RUN INFERENCE & CONTAIN
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Simulation Metrics -->
+                <div class="panel-header" style="margin-top: 15px;">
+                    <h2>NETWORK TELEMETRY</h2>
+                </div>
+                <div class="panel-content card metrics-card">
+                    <div class="metrics-grid">
+                        <div class="metric-box warning-box">
+                            <div class="metric-title">COMPROMISED NODES</div>
+                            <div class="metric-val" id="infected-count">0</div>
+                            <div class="metric-subtitle">Active Latency Spread</div>
+                        </div>
+                        <div class="metric-box success-box">
+                            <div class="metric-title">ROUTING SUCCESS</div>
+                            <div class="metric-val" id="route-success-rate">100%</div>
+                            <div class="metric-subtitle">Throughput Efficiency</div>
+                        </div>
+                        <div class="metric-box info-box">
+                            <div class="metric-title">AVG PATH LATENCY</div>
+                            <div class="metric-val" id="average-latency">1.0 ms</div>
+                            <div class="metric-subtitle">Congestion Delay</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Dynamic Sparklines/Charts -->
+                    <div class="chart-container">
+                        <canvas id="live-metrics-chart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Center Panel: Graph Visualization -->
+            <section class="panel center-panel">
+                <div class="panel-header topology-header">
+                    <h2>IT ENTERPRISE HETEROGENEOUS TOPOLOGY</h2>
+                    <div class="legend">
+                        <button class="legend-btn" id="filter-client" data-type="client" title="Click to highlight all Client nodes">
+                            <span class="legend-color client"></span>
+                            <span class="legend-label">Client</span>
+                            <span class="legend-count" id="count-client">15</span>
+                        </button>
+                        <button class="legend-btn" id="filter-switch" data-type="switch" title="Click to highlight all Switch nodes">
+                            <span class="legend-color switch-node"></span>
+                            <span class="legend-label">Switch</span>
+                            <span class="legend-count" id="count-switch">5</span>
+                        </button>
+                        <button class="legend-btn" id="filter-router" data-type="router" title="Click to highlight all Router nodes">
+                            <span class="legend-color router"></span>
+                            <span class="legend-label">Router</span>
+                            <span class="legend-count" id="count-router">4</span>
+                        </button>
+                        <button class="legend-btn" id="filter-firewall" data-type="firewall" title="Click to highlight all Firewall nodes">
+                            <span class="legend-color firewall"></span>
+                            <span class="legend-label">Firewall</span>
+                            <span class="legend-count" id="count-firewall">2</span>
+                        </button>
+                        <button class="legend-btn" id="filter-server" data-type="server" title="Click to highlight all Server nodes">
+                            <span class="legend-color server"></span>
+                            <span class="legend-label">Server</span>
+                            <span class="legend-count" id="count-server">3</span>
+                        </button>
+                        <button class="legend-btn legend-clear" id="filter-clear" title="Clear node type filter">
+                            <span class="legend-label">⊗ ALL</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="graph-canvas-container card">
+                    <div id="network-topology-canvas"></div>
+                    <div class="canvas-instructions">Click a Node to Inspect Telemetry or manual quarantine. Drag to explore.</div>
+                </div>
+            </section>
+
+            <!-- Right Panel: Diagnostics & Logs -->
+            <section class="panel right-panel">
+                <!-- Telemetry Auditor -->
+                <div class="panel-header">
+                    <h2>NODE DIAGNOSTIC AUDITOR</h2>
+                </div>
+                <div class="panel-content card detail-card" id="detail-panel">
+                    <div class="detail-placeholder">
+                        <div class="placeholder-icon">🔎</div>
+                        <p>Select any node in the topology canvas to audit real-time telemetry and apply local quarantine. </p>
+                    </div>
+                    <div class="detail-content hidden" id="detail-content">
+                        <div class="detail-header-row">
+                            <span class="node-badge" id="detail-node-type">CLIENT</span>
+                            <h3 id="detail-node-id">client_1</h3>
+                        </div>
+                        
+                        <table class="detail-table">
+                            <tr>
+                                <td>Threat Status:</td>
+                                <td id="detail-threat-status"><span class="badge safe">CLEAN</span></td>
+                            </tr>
+                            <tr>
+                                <td>GNN Threat Prob:</td>
+                                <td id="detail-gnn-prob" class="highlight-val">0.02%</td>
+                            </tr>
+                            <tr>
+                                <td>Vulnerability Index:</td>
+                                <td id="detail-vulnerability">0.78</td>
+                            </tr>
+                            <tr>
+                                <td>CPU Utilization:</td>
+                                <td id="detail-cpu">12.0%</td>
+                            </tr>
+                            <tr>
+                                <td>Traffic Rate:</td>
+                                <td id="detail-traffic">4.5 p/s</td>
+                            </tr>
+                            <tr>
+                                <td>Containment Isolation:</td>
+                                <td id="detail-quarantined">ACTIVE</td>
+                            </tr>
+                        </table>
+
+                        <div class="detail-actions">
+                            <button id="btn-explain-gnn" class="btn primary-btn block-btn" style="margin-bottom: 8px;">
+                                👁️ EXPLAIN GNN DECISION
+                            </button>
+                            <button id="btn-deploy-honeypot" class="btn outline-btn block-btn" style="margin-bottom: 8px; border-color: #ffcc00; color: #ffcc00;">
+                                🍯 DEPLOY HONEYPOT
+                            </button>
+                            <button id="btn-node-quarantine" class="btn danger-btn block-btn">
+                                🛡️ ISOLATE NODE
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Incident Activity Feed -->
+                <div class="panel-header" style="margin-top: 15px;">
+                    <h2>INCIDENT ACTIVITY FEED</h2>
+                </div>
+                <div class="panel-content card feed-card">
+                    <div class="scrolling-terminal-log" id="terminal-log">
+                        <div class="log-line system">[SYSTEM] GNN Agent initialized. Network topology fully operational.</div>
+                        <div class="log-line model">[MODEL] Loaded pre-trained GNN model weights (ROC-AUC threshold: 0.85).</div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Bottom Panel: ML Model Playground -->
+        <section class="bottom-panel-section">
+            <div class="panel-header">
+                <h2>HETEROGENEOUS GNN PLAYGROUND & ONLINE CALIBRATION</h2>
+            </div>
+            <div class="bottom-grid card">
+                <!-- Training Progress -->
+                <div class="bottom-col training-plots-col">
+                    <h3>ML Training Metric Visualization</h3>
+                    <div class="plots-wrapper">
+                        <!-- We directly display the saved training metrics image! -->
+                        <img id="model-training-image" src="training_metrics.png" alt="GNN Training Metrics (Loss & Accuracy)" onerror="this.src='https://placehold.co/600x200/18202d/00f0ff?text=Loading+GNN+Metrics...'">
+                    </div>
+                </div>
+                
+                <!-- Online Adaption -->
+                <div class="bottom-col online-calibration-col">
+                    <h3>Online Interactive Fine-Tuning</h3>
+                    <p class="playground-desc">
+                        As you step the simulation under attacks and apply different actions, the system logs graph snapshots. You can run **Online Fine-Tuning** to adapt the GNN to your network topology in real-time.
+                    </p>
+                    <div class="calibration-stats">
+                        <div class="stat-item">
+                            <span class="label">Historical Snapshots:</span>
+                            <span class="val" id="count-snapshots">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="label">Evaluation Base ROC-AUC:</span>
+                            <span class="val highlight-green">0.852</span>
+                        </div>
+                    </div>
+                    <button id="btn-online-train" class="btn outline-btn" title="Adapt the GNN model using your session graph logs">
+                        ⚙️ DYNAMICALLY ADAPT GNN MODEL
+                    </button>
+                    <div id="online-train-status" class="online-status-text"></div>
+                </div>
+            </div>
+        </section>
+    </div>
+    
+    <!-- JS Script (cache-busted) -->
+    <script src="app.js?v=5"></script>
+</body>
+</html>
